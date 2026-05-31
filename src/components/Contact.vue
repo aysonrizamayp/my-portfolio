@@ -97,7 +97,7 @@
 
 	/*reCAPTCHA Integration*/
 
-    const SITE_KEY = 'SITE_KEY_HERE';  // Replace with your site key
+    const SITE_KEY = '6LddmgQtAAAAAEcgtM5ZUeTAqbnKOwF6tBWJVd-L';  // Replace with your site key
 
     // The location where the reCAPTCHA checkbox will appear
     const recaptchaContainer = ref(null);
