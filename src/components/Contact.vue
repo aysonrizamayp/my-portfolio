@@ -7,7 +7,7 @@
 	import 'notyf/notyf.min.css';
 
 	// Import ref() from Vue to create reactive state variables.
-	import { ref } from "vue";
+	import { ref, onMounted, onBeforeMount } from "vue";
 
 	// Create a new Notyf instance for displaying success and error notifications.
 	const notyf = new Notyf();
