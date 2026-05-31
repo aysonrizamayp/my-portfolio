@@ -29,6 +29,15 @@
 	// It sends the form data to Web3Forms and displays a notification based on the result.
 	const submitForm = async () => {
 
+		// Check if a reCAPTCHA token exists
+        // recaptchaToken.value - stores the verification token returned by Google reCAPTCHA
+		if(!recaptchaToken.value) {
+		    // Display an error message if the user has not completed the reCAPTCHA challenge
+		    notyf.error('Please verify that you are not a robot.');
+		    // Stop the form submission process
+		    return;
+		}
+
 	    // Set the loading state to true while the form is being submitted.
 	    isLoading.value = true;
 
@@ -80,8 +89,94 @@
 
 	        // Display an error notification.
 	        notyf.error("Failed to send message.");
-    	}
+    	} finally {
+            // Reset the reCAPTCHA widget after the submission process completes, whether the request succeeds or fails.
+            resetRecaptcha();
+        }
 	}
+
+	/*reCAPTCHA Integration*/
+
+    const SITE_KEY = 'SITE_KEY_HERE';  // Replace with your site key
+
+    // The location where the reCAPTCHA checkbox will appear
+    const recaptchaContainer = ref(null);
+    // The ID of the reCAPTCHA widget after it is created
+    const recaptchaWidgetId = ref(null);
+    // Stores the token generated when the user completes reCAPTCHA
+    const recaptchaToken = ref('');
+
+    // Runs when the user successfully completes the reCAPTCHA challenge
+    function onRecaptchaSuccess(token) {
+        // Save the generated token
+        recaptchaToken.value = token;
+    }
+
+    // Runs when the reCAPTCHA verification expires
+    function onRecaptchaExpired() {
+        // Remove the expired token
+        recaptchaToken.value = '';
+    }
+
+    // Creates and displays the reCAPTCHA widget
+    function renderRecaptcha() {
+
+        // Check if the Google reCAPTCHA script is available
+        if (!window.grecaptcha) {
+            // Display an error if reCAPTCHA failed to load
+            console.error('reCAPTCHA not loaded');
+            // Stop the function
+            return;
+        }
+
+        // Create the reCAPTCHA widget and save its ID
+            // window refers to the browser window object
+            // render() generates the reCAPTCHA checkbox inside recaptchaContainer.value
+        recaptchaWidgetId.value = window.grecaptcha.render(recaptchaContainer.value, {
+            // Your Google reCAPTCHA Site Key
+            sitekey: SITE_KEY,
+            // Displays the standard reCAPTCHA checkbox, making it easier for users to see and interact with on most forms.
+            // Other value: 'compact' for a smaller widget
+            size: 'normal',
+            // Run this function when the user completes the reCAPTCHA challenge
+            callback: onRecaptchaSuccess,
+            // Run this function when the reCAPTCHA token expires
+            'expired-callback': onRecaptchaExpired,
+        });
+    }
+
+    // Function that resets the reCAPTCHA widget
+    function resetRecaptcha() {
+        // Check if the reCAPTCHA widget has already been created
+        if (recaptchaWidgetId.value !== null) {
+        // Reset the widget to its initial state
+        window.grecaptcha.reset(recaptchaWidgetId.value);
+        // Clear the stored verification token
+        recaptchaToken.value = '';
+        }
+    }  
+
+    // Run this code after the component is mounted to the page
+    onMounted(() => {
+        // Check if the Google reCAPTCHA library has finished loading
+        const interval = setInterval(() => {
+            // Verify that the grecaptcha object and render() method are available
+            if (window.grecaptcha && window.grecaptcha.render) {
+                // Create and display the reCAPTCHA widget
+                renderRecaptcha();
+                // Stop checking once the widget has been rendered
+                clearInterval(interval);
+            }
+            // Check every 100 milliseconds if the Google reCAPTCHA library has loaded
+        }, 100);
+
+        // Run cleanup code before the component is removed
+        onBeforeUnmount(() => {
+            // Stop the interval to prevent unnecessary checks
+            clearInterval(interval);
+        });
+    });
+
 </script>
 
 <template>
@@ -121,6 +216,11 @@
 						<!-- Display "Sending..." when isLoading is true, otherwise display "Submit". -->
 	                    <button type="submit" class="submit-btn pl-5 pr-5" :disabled="isLoading">{{isLoading ? "Sending..." : "Submit"}}</button>
 	                </div>
+
+	                <!-- The location where the reCAPTCHA checkbox will appear -->
+                    <div class="d-flex justify-content-end mt-2">
+                        <div ref="recaptchaContainer"></div>
+                    </div>
 	            </form>
 	            
 	        </div>
